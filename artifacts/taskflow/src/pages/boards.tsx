@@ -1,20 +1,22 @@
-import { useListBoards, useCreateBoard } from "@workspace/api-client-react";
+import { useListBoards, useCreateBoard, useDeleteBoard, getListBoardsQueryKey } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function Boards() {
   const { data: boards, isLoading } = useListBoards();
   const createBoard = useCreateBoard();
+  const deleteBoard = useDeleteBoard();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
+  const [deletingBoard, setDeletingBoard] = useState<{ id: number; title: string } | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,8 +64,8 @@ export default function Boards() {
         {isLoading ? (
           [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-40 rounded-xl" />)
         ) : boards?.map(board => (
-          <Link key={board.id} href={`/boards/${board.id}`}>
-            <div className="group h-40 p-6 border rounded-xl bg-card hover:border-primary transition-all cursor-pointer flex flex-col justify-between">
+          <div key={board.id} className="group relative h-40 border rounded-xl bg-card hover:border-primary transition-all flex flex-col justify-between overflow-hidden">
+            <Link href={`/boards/${board.id}`} className="flex-1 p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-4 h-4 rounded" style={{ backgroundColor: board.color }} />
@@ -73,10 +75,46 @@ export default function Boards() {
                   <p className="text-sm text-muted-foreground line-clamp-2">{board.description}</p>
                 )}
               </div>
-            </div>
-          </Link>
+            </Link>
+            <button
+              onClick={e => { e.preventDefault(); e.stopPropagation(); setDeletingBoard({ id: board.id, title: board.title }); }}
+              className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+              title="Delete board"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
         ))}
       </div>
+
+      <Dialog open={!!deletingBoard} onOpenChange={open => !open && setDeletingBoard(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete board</DialogTitle>
+            <DialogDescription>
+              This will permanently delete <strong>{deletingBoard?.title}</strong> and all its columns and tasks. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeletingBoard(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={deleteBoard.isPending}
+              onClick={() => {
+                if (!deletingBoard) return;
+                deleteBoard.mutate({ id: deletingBoard.id }, {
+                  onSuccess: () => {
+                    setDeletingBoard(null);
+                    queryClient.invalidateQueries({ queryKey: getListBoardsQueryKey() });
+                  }
+                });
+              }}
+            >
+              {deleteBoard.isPending ? "Deleting..." : "Delete board"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

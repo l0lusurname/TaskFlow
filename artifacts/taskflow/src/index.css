@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

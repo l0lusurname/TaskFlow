@@ -1,7 +1,7 @@
 import { useGetBoard, getGetBoardQueryKey, useCreateTask, useMoveTask, useReorderTasks, useReorderCategories, useCreateCategory, useUpdateBoard, useDeleteBoard, useUpdateCategory, useDeleteCategory, useGetBoardSummary, getGetBoardSummaryQueryKey } from "@workspace/api-client-react";
 import { useParams, Link, useLocation } from "wouter";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,34 @@ export default function BoardView() {
   const [addingTaskToCat, setAddingTaskToCat] = useState<number | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [showSummary, setShowSummary] = useState(false);
+
+  // Drag-to-pan
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isPanning = useRef(false);
+  const panStart = useRef({ x: 0, scrollLeft: 0 });
+  const [panning, setPanning] = useState(false);
+
+  const onPanMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    // Only pan when clicking the background — not interactive children
+    if (target.closest('button, input, textarea, [role="button"], [data-rfd-draggable-id]')) return;
+    if (!scrollRef.current) return;
+    isPanning.current = true;
+    setPanning(true);
+    panStart.current = { x: e.clientX, scrollLeft: scrollRef.current.scrollLeft };
+    e.preventDefault();
+  }, []);
+
+  const onPanMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isPanning.current || !scrollRef.current) return;
+    const dx = e.clientX - panStart.current.x;
+    scrollRef.current.scrollLeft = panStart.current.scrollLeft - dx;
+  }, []);
+
+  const stopPan = useCallback(() => {
+    isPanning.current = false;
+    setPanning(false);
+  }, []);
 
   const onDragEnd = (result: DropResult) => {
     if (!result.destination || !board) return;
@@ -225,7 +253,15 @@ export default function BoardView() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-x-auto p-4 md:p-6">
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-x-auto p-4 md:p-6 scrollbar-none"
+        style={{ cursor: panning ? "grabbing" : "grab", scrollbarWidth: "none" }}
+        onMouseDown={onPanMouseDown}
+        onMouseMove={onPanMouseMove}
+        onMouseUp={stopPan}
+        onMouseLeave={stopPan}
+      >
         <DragDropContext onDragEnd={onDragEnd}>
           <div className="flex gap-4 h-full items-start pb-4">
             {board.categories.map(category => (
