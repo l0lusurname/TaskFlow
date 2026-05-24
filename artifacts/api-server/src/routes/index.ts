@@ -6,6 +6,7 @@ import tasksRouter from "./tasks";
 import subtasksRouter from "./subtasks";
 import tagsRouter from "./tags";
 import statsRouter from "./stats";
+import { activitiesRouter } from "./activities";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(tasksRouter);
 router.use(subtasksRouter);
 router.use(tagsRouter);
 router.use(statsRouter);
+router.use(activitiesRouter);
 
 export default router;

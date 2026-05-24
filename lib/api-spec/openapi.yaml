@@ -21,6 +21,8 @@ tags:
     description: Subtask operations
   - name: stats
     description: Stats and analytics
+  - name: activities
+    description: Task activity log and comments
 paths:
   /healthz:
     get:
@@ -602,6 +604,78 @@ paths:
       operationId: deleteSubtask
       tags: [subtasks]
       summary: Delete a subtask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ── Activities ────────────────────────────────────────────────────────────
+
+  /tasks/{taskId}/activities:
+    get:
+      operationId: listTaskActivities
+      tags: [activities]
+      summary: List activity log for a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskActivity"
+        "404":
+          description: Not found
+    post:
+      operationId: addTaskComment
+      tags: [activities]
+      summary: Add a comment to a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskActivityCommentInput"
+      responses:
+        "201":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskActivity"
+        "404":
+          description: Task not found
+
+  /tasks/{taskId}/activities/{id}:
+    delete:
+      operationId: deleteTaskActivity
+      tags: [activities]
+      summary: Delete a comment (comments only)
       parameters:
         - name: taskId
           in: path
@@ -1238,3 +1312,30 @@ components:
           type: string
         count:
           type: integer
+
+    # ── Activity schemas ────────────────────────────────────────────────────
+
+    TaskActivity:
+      type: object
+      required: [id, taskId, type, content, createdAt]
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        type:
+          type: string
+          enum: [created, status_changed, priority_changed, title_changed, comment]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    TaskActivityCommentInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1

@@ -614,6 +614,47 @@ export const DeleteSubtaskParams = zod.object({
 
 
 /**
+ * @summary List activity log for a task
+ */
+export const ListTaskActivitiesParams = zod.object({
+  "taskId": zod.coerce.number()
+})
+
+export const ListTaskActivitiesResponseItem = zod.object({
+  "id": zod.number(),
+  "taskId": zod.number(),
+  "type": zod.enum(['created', 'status_changed', 'priority_changed', 'title_changed', 'comment']),
+  "content": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListTaskActivitiesResponse = zod.array(ListTaskActivitiesResponseItem)
+
+
+/**
+ * @summary Add a comment to a task
+ */
+export const AddTaskCommentParams = zod.object({
+  "taskId": zod.coerce.number()
+})
+
+
+
+
+export const AddTaskCommentBody = zod.object({
+  "content": zod.string().min(1)
+})
+
+
+/**
+ * @summary Delete a comment (comments only)
+ */
+export const DeleteTaskActivityParams = zod.object({
+  "taskId": zod.coerce.number(),
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary List all tags
  */
 export const ListTagsResponseItem = zod.object({

@@ -41,6 +41,8 @@ import type {
   TagInput,
   TagPatch,
   Task,
+  TaskActivity,
+  TaskActivityCommentInput,
   TaskDetail,
   TaskInput,
   TaskMoveInput,
@@ -1977,6 +1979,227 @@ export const useDeleteSubtask = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteSubtaskMutationOptions(options));
+    }
+
+export const getListTaskActivitiesUrl = (taskId: number,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/activities`
+}
+
+/**
+ * @summary List activity log for a task
+ */
+export const listTaskActivities = async (taskId: number, options?: RequestInit): Promise<TaskActivity[]> => {
+
+  return customFetch<TaskActivity[]>(getListTaskActivitiesUrl(taskId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTaskActivitiesQueryKey = (taskId: number,) => {
+    return [
+    `/api/tasks/${taskId}/activities`
+    ] as const;
+    }
+
+
+export const getListTaskActivitiesQueryOptions = <TData = Awaited<ReturnType<typeof listTaskActivities>>, TError = ErrorType<void>>(taskId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTaskActivities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaskActivitiesQueryKey(taskId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskActivities>>> = ({ signal }) => listTaskActivities(taskId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(taskId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaskActivities>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTaskActivitiesQueryResult = NonNullable<Awaited<ReturnType<typeof listTaskActivities>>>
+export type ListTaskActivitiesQueryError = ErrorType<void>
+
+
+/**
+ * @summary List activity log for a task
+ */
+
+export function useListTaskActivities<TData = Awaited<ReturnType<typeof listTaskActivities>>, TError = ErrorType<void>>(
+ taskId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTaskActivities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTaskActivitiesQueryOptions(taskId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddTaskCommentUrl = (taskId: number,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/activities`
+}
+
+/**
+ * @summary Add a comment to a task
+ */
+export const addTaskComment = async (taskId: number,
+    taskActivityCommentInput: TaskActivityCommentInput, options?: RequestInit): Promise<TaskActivity> => {
+
+  return customFetch<TaskActivity>(getAddTaskCommentUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      taskActivityCommentInput,)
+  }
+);}
+
+
+
+
+export const getAddTaskCommentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTaskComment>>, TError,{taskId: number;data: BodyType<TaskActivityCommentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addTaskComment>>, TError,{taskId: number;data: BodyType<TaskActivityCommentInput>}, TContext> => {
+
+const mutationKey = ['addTaskComment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addTaskComment>>, {taskId: number;data: BodyType<TaskActivityCommentInput>}> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  addTaskComment(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddTaskCommentMutationResult = NonNullable<Awaited<ReturnType<typeof addTaskComment>>>
+    export type AddTaskCommentMutationBody = BodyType<TaskActivityCommentInput>
+    export type AddTaskCommentMutationError = ErrorType<void>
+
+    /**
+ * @summary Add a comment to a task
+ */
+export const useAddTaskComment = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTaskComment>>, TError,{taskId: number;data: BodyType<TaskActivityCommentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addTaskComment>>,
+        TError,
+        {taskId: number;data: BodyType<TaskActivityCommentInput>},
+        TContext
+      > => {
+      return useMutation(getAddTaskCommentMutationOptions(options));
+    }
+
+export const getDeleteTaskActivityUrl = (taskId: number,
+    id: number,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/activities/${id}`
+}
+
+/**
+ * @summary Delete a comment (comments only)
+ */
+export const deleteTaskActivity = async (taskId: number,
+    id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteTaskActivityUrl(taskId,id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteTaskActivityMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTaskActivity>>, TError,{taskId: number;id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTaskActivity>>, TError,{taskId: number;id: number}, TContext> => {
+
+const mutationKey = ['deleteTaskActivity'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTaskActivity>>, {taskId: number;id: number}> = (props) => {
+          const {taskId,id} = props ?? {};
+
+          return  deleteTaskActivity(taskId,id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTaskActivityMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTaskActivity>>>
+
+    export type DeleteTaskActivityMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a comment (comments only)
+ */
+export const useDeleteTaskActivity = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTaskActivity>>, TError,{taskId: number;id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTaskActivity>>,
+        TError,
+        {taskId: number;id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteTaskActivityMutationOptions(options));
     }
 
 export const getListTagsUrl = () => {

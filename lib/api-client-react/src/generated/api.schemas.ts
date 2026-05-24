@@ -351,6 +351,30 @@ export interface DashboardStats {
   recentBoards: Board[];
 }
 
+export type TaskActivityType = typeof TaskActivityType[keyof typeof TaskActivityType];
+
+
+export const TaskActivityType = {
+  created: 'created',
+  status_changed: 'status_changed',
+  priority_changed: 'priority_changed',
+  title_changed: 'title_changed',
+  comment: 'comment',
+} as const;
+
+export interface TaskActivity {
+  id: number;
+  taskId: number;
+  type: TaskActivityType;
+  content: string;
+  createdAt: string;
+}
+
+export interface TaskActivityCommentInput {
+  /** @minLength 1 */
+  content: string;
+}
+
 export type ListTasksParams = {
 boardId?: number;
 categoryId?: number;

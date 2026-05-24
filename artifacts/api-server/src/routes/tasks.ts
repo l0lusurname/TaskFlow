@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql, lt, isNotNull } from "drizzle-orm";
-import { db, tasksTable, categoriesTable, subtasksTable, taskTagsTable, tagsTable } from "@workspace/db";
+import { db, tasksTable, categoriesTable, subtasksTable, taskTagsTable, tagsTable, taskActivitiesTable } from "@workspace/db";
 import {
   CreateTaskParams,
   CreateTaskBody,
@@ -161,6 +161,12 @@ router.post("/categories/:categoryId/tasks", async (req, res): Promise<void> => 
     })
     .returning();
 
+  await db.insert(taskActivitiesTable).values({
+    taskId: task.id,
+    type: "created",
+    content: `Task created: "${task.title}"`,
+  });
+
   res.status(201).json({ ...task, tags: [], subtaskCount: 0, completedSubtaskCount: 0 });
 });
 
@@ -202,6 +208,12 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const [oldTask] = await db.select().from(tasksTable).where(eq(tasksTable.id, params.data.id));
+  if (!oldTask) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+
   const updateData: Record<string, unknown> = { updatedAt: new Date() };
   if (parsed.data.title !== undefined) updateData.title = parsed.data.title;
   if (parsed.data.description !== undefined) updateData.description = parsed.data.description;
@@ -217,6 +229,22 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
   if (!task) {
     res.status(404).json({ error: "Task not found" });
     return;
+  }
+
+  // Auto-log meaningful changes
+  const activityEntries: { taskId: number; type: string; content: string }[] = [];
+  if (parsed.data.status !== undefined && parsed.data.status !== oldTask.status) {
+    const labels: Record<string, string> = { todo: "To Do", in_progress: "In Progress", in_review: "In Review", done: "Done" };
+    activityEntries.push({ taskId: task.id, type: "status_changed", content: `Status changed from "${labels[oldTask.status] ?? oldTask.status}" to "${labels[parsed.data.status] ?? parsed.data.status}"` });
+  }
+  if (parsed.data.priority !== undefined && parsed.data.priority !== oldTask.priority) {
+    activityEntries.push({ taskId: task.id, type: "priority_changed", content: `Priority changed from "${oldTask.priority}" to "${parsed.data.priority}"` });
+  }
+  if (parsed.data.title !== undefined && parsed.data.title !== oldTask.title) {
+    activityEntries.push({ taskId: task.id, type: "title_changed", content: `Title changed from "${oldTask.title}" to "${parsed.data.title}"` });
+  }
+  if (activityEntries.length > 0) {
+    await db.insert(taskActivitiesTable).values(activityEntries);
   }
 
   const result = await getTaskWithTags(task.id);
