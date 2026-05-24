@@ -1,6 +1,6 @@
-# [Project name]
+# TaskFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A full-stack Kanban productivity app — boards, columns, tasks, subtasks, tags, drag-and-drop, import/export, and a command palette.
 
 ## Run & Operate
 
@@ -19,18 +19,35 @@ _Replace the heading above with the project's name, and this line with one sente
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Frontend: React 19, Vite, TailwindCSS, shadcn/ui, Framer Motion, @hello-pangea/dnd
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- DB schema: `lib/db/src/schema/` (boards, categories, tasks, subtasks, tags, task-tags)
+- OpenAPI spec: `lib/api-spec/openapi.yaml`
+- API routes: `artifacts/api-server/src/routes/` (boards, categories, tasks, subtasks, tags, stats)
+- Frontend pages: `artifacts/taskflow/src/pages/`
+- Frontend components: `artifacts/taskflow/src/components/`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Contract-first API: OpenAPI spec → Orval codegen → React Query hooks + Zod validators
+- Boards have default 4 columns (Ideas/Todo/In Progress/Done) on creation
+- Tasks carry both `categoryId` and `boardId` for efficient cross-board queries
+- `task_tags` is a join table for many-to-many task-tag relationship
+- All drag-and-drop uses `@hello-pangea/dnd` on the frontend; position integers track order on the server
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard with live stats (boards, tasks, completion rate, overdue, priority breakdown)
+- Kanban board view with drag-and-drop between columns
+- Rich task detail sheet (status, priority, description, markdown notes, subtasks, tags, due date)
+- Import boards from JSON (paste or drag-drop file) with preview + merge/replace modes
+- Export any board as JSON
+- All-tasks view with search, filter by priority/board/tag/archived
+- Tag management with color picker
+- Command palette (Cmd+K) for quick navigation
+- Dark/light mode toggle
 
 ## User preferences
 
@@ -38,7 +55,10 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Always run codegen after changing `lib/api-spec/openapi.yaml`
+- `@hello-pangea/dnd` has peer dep warnings for React 19 but works correctly
+- Board creation automatically creates 4 default columns
+- Tasks use position integers — reorder calls update all positions in a category
 
 ## Pointers
 

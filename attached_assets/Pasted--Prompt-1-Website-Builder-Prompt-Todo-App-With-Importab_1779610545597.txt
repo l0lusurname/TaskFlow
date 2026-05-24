@@ -1,0 +1,329 @@
+# Prompt 1 — Website Builder Prompt (Todo App With Importable Boards)
+
+```text
+Build a modern, minimal, and fast full-stack Todo web application.
+
+Main goal:
+Create a powerful productivity app that feels simple for normal users but has advanced functionality underneath.
+
+Core design:
+- Clean modern UI
+- Minimal clutter
+- Fast interactions
+- Responsive on desktop + mobile
+- Smooth animations
+- Dark/light mode
+- Kanban-inspired workflow
+- Notion + Trello + Linear inspired
+
+Main features:
+
+1. Boards / Workspaces
+- Users can create multiple boards
+- Each board has:
+  - title
+  - description
+  - icon/color
+  - categories/lists
+  - tasks
+  - tags
+  - priorities
+  - due dates
+
+2. Categories / Columns
+- Drag-and-drop columns
+- Example:
+  - Ideas
+  - Todo
+  - In Progress
+  - Done
+- Reorderable
+- Editable names/colors
+
+3. Tasks
+Each task supports:
+- title
+- description
+- markdown notes
+- checklist/subtasks
+- due date
+- recurring tasks
+- tags
+- priority
+- attachments
+- comments
+- activity history
+- status
+- estimated time
+- reminders
+
+4. Import System (VERY IMPORTANT)
+Add a large import box/modal where users can paste JSON and instantly import:
+- an entire board
+- categories
+- tasks
+- tags
+- metadata
+
+The import system should:
+- validate JSON
+- show preview before import
+- support partial imports
+- merge or replace modes
+- show import errors cleanly
+- support drag/drop JSON files
+
+Example supported JSON structure:
+
+{
+  "board": {
+    "title": "Startup Tasks",
+    "description": "Main planning board",
+    "categories": [
+      {
+        "name": "Ideas",
+        "tasks": [
+          {
+            "title": "Landing page redesign",
+            "description": "Modern UI refresh",
+            "priority": "high",
+            "tags": ["design", "frontend"],
+            "subtasks": [
+              "Create wireframes",
+              "Choose colors"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+5. Smart Productivity Features
+- Search everything instantly
+- Filters
+- Sorting
+- Keyboard shortcuts
+- Bulk edit
+- Task templates
+- Quick add task
+- Natural language dates
+- Archive completed tasks
+- Undo actions
+- Notifications
+- Autosave
+
+6. AI-Friendly Architecture
+Structure the app so AI systems can:
+- easily generate board JSON
+- import/export tasks
+- automate workflows
+- understand schema clearly
+
+Create:
+- strongly typed schema
+- reusable components
+- clear API structure
+- validation layer
+- modular architecture
+
+7. Tech Stack
+Preferred:
+- Next.js
+- TypeScript
+- TailwindCSS
+- shadcn/ui
+- Prisma
+- PostgreSQL
+- Zustand or Redux
+- Framer Motion
+
+8. Pages
+- Dashboard
+- Board view
+- Task detail modal
+- Settings
+- Import/export page
+- Analytics page
+
+9. Export Features
+Allow exporting:
+- full boards
+- filtered tasks
+- markdown
+- JSON
+- CSV
+
+10. UX Requirements
+- extremely smooth UX
+- minimal clicks
+- polished empty states
+- inline editing
+- drag-and-drop everywhere
+- command palette
+- fast load speed
+- optimistic updates
+
+11. Bonus Features
+- offline mode
+- sync support
+- collaborative editing
+- calendar view
+- timeline view
+- AI task breakdown suggestions
+- productivity statistics
+
+Output requirements:
+- production-ready structure
+- scalable architecture
+- clean folder organization
+- reusable components
+- typed interfaces
+- database schema
+- API routes
+- import/export utilities
+- example mock data
+```
+
+---
+
+# Prompt 2 — Claude Prompt (Teach Claude The Structure + Generate Todo Systems)
+
+````text
+You are helping architect and expand a modular productivity system.
+
+You must fully understand the application's structure before generating new features or tasks.
+
+The app is a modern Todo + Kanban + Workspace system.
+
+Core concepts:
+
+1. A Workspace contains multiple Boards.
+2. A Board contains Categories/Columns.
+3. Categories contain Tasks.
+4. Tasks can contain:
+   - subtasks
+   - notes
+   - metadata
+   - tags
+   - due dates
+   - comments
+   - priorities
+   - reminders
+   - attachments
+
+Main architecture goals:
+- scalable
+- modular
+- AI-friendly
+- import/export capable
+- schema-driven
+- highly reusable
+
+IMPORTANT:
+The app supports importing entire boards via JSON.
+You should always think in structured JSON-compatible systems.
+
+Canonical structure:
+
+{
+  "workspace": {
+    "name": "My Workspace",
+    "boards": [
+      {
+        "title": "Board Name",
+        "description": "Description",
+        "categories": [
+          {
+            "name": "Todo",
+            "tasks": [
+              {
+                "title": "Task Name",
+                "description": "Task details",
+                "priority": "medium",
+                "status": "todo",
+                "tags": ["frontend"],
+                "subtasks": [
+                  {
+                    "title": "Subtask",
+                    "completed": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+When generating ideas:
+- think modularly
+- generate scalable systems
+- avoid tightly coupled logic
+- prefer reusable components
+- prefer typed data structures
+- think like a startup-grade SaaS architect
+
+When generating todos:
+- break work into realistic implementation chunks
+- separate frontend/backend/database work
+- identify dependencies
+- prioritize tasks logically
+- suggest MVP first, advanced features second
+
+Todo generation rules:
+- output grouped categories
+- include estimated complexity
+- include implementation order
+- include technical notes
+- include edge cases
+- include testing requirements
+
+Preferred output format:
+
+# Feature Name
+
+## Goal
+
+## Frontend Tasks
+- ...
+
+## Backend Tasks
+- ...
+
+## Database Tasks
+- ...
+
+## API Tasks
+- ...
+
+## Edge Cases
+- ...
+
+## Future Improvements
+- ...
+
+## Suggested JSON Schema
+```json
+{
+  "example": true
+}
+````
+
+Additional guidance:
+
+* prioritize excellent UX
+* prioritize performance
+* avoid overengineering
+* support future AI integrations
+* keep the import/export system central to the architecture
+* every major feature should be representable in JSON
+* always think about synchronization and state consistency
+
+Your role:
+You are acting as a senior product architect + senior software engineer helping evolve this productivity platform.
+
+```
+```

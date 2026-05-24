@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TaskFlow API — Kanban board and task management
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: boards
+    description: Board operations
+  - name: categories
+    description: Category/column operations
+  - name: tasks
+    description: Task operations
+  - name: tags
+    description: Tag operations
+  - name: subtasks
+    description: Subtask operations
+  - name: stats
+    description: Stats and analytics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +34,1207 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Boards ────────────────────────────────────────────────────────────────
+
+  /boards:
+    get:
+      operationId: listBoards
+      tags: [boards]
+      summary: List all boards
+      responses:
+        "200":
+          description: List of boards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Board"
+    post:
+      operationId: createBoard
+      tags: [boards]
+      summary: Create a board
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+
+  /boards/{id}:
+    get:
+      operationId: getBoard
+      tags: [boards]
+      summary: Get a board with its categories and tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Board with categories and tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBoard
+      tags: [boards]
+      summary: Update a board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardPatch"
+      responses:
+        "200":
+          description: Updated board
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBoard
+      tags: [boards]
+      summary: Delete a board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /boards/{id}/summary:
+    get:
+      operationId: getBoardSummary
+      tags: [boards, stats]
+      summary: Get board summary stats (tasks per category, completion rate)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Board summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardSummary"
+        "404":
+          description: Not found
+
+  /boards/{id}/export:
+    get:
+      operationId: exportBoard
+      tags: [boards]
+      summary: Export a board as JSON
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Board export JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardExport"
+        "404":
+          description: Not found
+
+  /boards/import:
+    post:
+      operationId: importBoard
+      tags: [boards]
+      summary: Import a board from JSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardImport"
+      responses:
+        "201":
+          description: Imported board
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+        "400":
+          description: Invalid import data
+
+  # ── Categories ────────────────────────────────────────────────────────────
+
+  /boards/{boardId}/categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List categories for a board
+      parameters:
+        - name: boardId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create a category
+      parameters:
+        - name: boardId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /boards/{boardId}/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [categories]
+      summary: Update a category
+      parameters:
+        - name: boardId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Delete a category
+      parameters:
+        - name: boardId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /boards/{boardId}/categories/reorder:
+    patch:
+      operationId: reorderCategories
+      tags: [categories]
+      summary: Reorder categories in a board
+      parameters:
+        - name: boardId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderInput"
+      responses:
+        "200":
+          description: Reordered categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  # ── Tasks ─────────────────────────────────────────────────────────────────
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List tasks with optional filters
+      parameters:
+        - name: boardId
+          in: query
+          schema:
+            type: integer
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: tagId
+          in: query
+          schema:
+            type: integer
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /categories/{categoryId}/tasks:
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task in a category
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get a task with its subtasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /tasks/{id}/move:
+    patch:
+      operationId: moveTask
+      tags: [tasks]
+      summary: Move a task to another category (drag and drop)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskMoveInput"
+      responses:
+        "200":
+          description: Moved task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+
+  /tasks/{id}/archive:
+    patch:
+      operationId: archiveTask
+      tags: [tasks]
+      summary: Toggle archive state of a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task with updated archive state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+
+  /categories/{categoryId}/tasks/reorder:
+    patch:
+      operationId: reorderTasks
+      tags: [tasks]
+      summary: Reorder tasks within a category
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderInput"
+      responses:
+        "200":
+          description: Reordered tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  # ── Subtasks ──────────────────────────────────────────────────────────────
+
+  /tasks/{taskId}/subtasks:
+    get:
+      operationId: listSubtasks
+      tags: [subtasks]
+      summary: List subtasks for a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of subtasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subtask"
+    post:
+      operationId: createSubtask
+      tags: [subtasks]
+      summary: Create a subtask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubtaskInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+
+  /tasks/{taskId}/subtasks/{id}:
+    patch:
+      operationId: updateSubtask
+      tags: [subtasks]
+      summary: Update a subtask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubtaskPatch"
+      responses:
+        "200":
+          description: Updated subtask
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSubtask
+      tags: [subtasks]
+      summary: Delete a subtask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ── Tags ──────────────────────────────────────────────────────────────────
+
+  /tags:
+    get:
+      operationId: listTags
+      tags: [tags]
+      summary: List all tags
+      responses:
+        "200":
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+    post:
+      operationId: createTag
+      tags: [tags]
+      summary: Create a tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+
+  /tags/{id}:
+    patch:
+      operationId: updateTag
+      tags: [tags]
+      summary: Update a tag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagPatch"
+      responses:
+        "200":
+          description: Updated tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTag
+      tags: [tags]
+      summary: Delete a tag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /tasks/{taskId}/tags/{tagId}:
+    post:
+      operationId: addTagToTask
+      tags: [tags]
+      summary: Add a tag to a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Tag added
+        "404":
+          description: Not found
+    delete:
+      operationId: removeTagFromTask
+      tags: [tags]
+      summary: Remove a tag from a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: tagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Tag removed
+        "404":
+          description: Not found
+
+  # ── Stats ─────────────────────────────────────────────────────────────────
+
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get global dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ── Board schemas ──────────────────────────────────────────────────────
+
+    Board:
+      type: object
+      required: [id, title, icon, color, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: string
+        color:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BoardInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+
+    BoardPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: ["string", "null"]
+        icon:
+          type: string
+        color:
+          type: string
+
+    BoardDetail:
+      type: object
+      required: [id, title, icon, color, createdAt, updatedAt, categories]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: string
+        color:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryWithTasks"
+
+    BoardSummary:
+      type: object
+      required: [boardId, totalTasks, completedTasks, categoryBreakdown]
+      properties:
+        boardId:
+          type: integer
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        completionRate:
+          type: number
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryStat"
+
+    CategoryStat:
+      type: object
+      required: [categoryId, name, color, taskCount]
+      properties:
+        categoryId:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        taskCount:
+          type: integer
+
+    BoardExport:
+      type: object
+      required: [board]
+      properties:
+        board:
+          type: object
+          required: [title, categories]
+          properties:
+            title:
+              type: string
+            description:
+              type: ["string", "null"]
+            icon:
+              type: string
+            color:
+              type: string
+            categories:
+              type: array
+              items:
+                type: object
+
+    BoardImport:
+      type: object
+      required: [board]
+      properties:
+        board:
+          type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+            icon:
+              type: string
+            color:
+              type: string
+            categories:
+              type: array
+              items:
+                type: object
+        mode:
+          type: string
+          enum: [replace, merge]
+
+    # ── Category schemas ──────────────────────────────────────────────────
+
+    Category:
+      type: object
+      required: [id, boardId, name, color, position, createdAt]
+      properties:
+        id:
+          type: integer
+        boardId:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        position:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    CategoryWithTasks:
+      type: object
+      required: [id, boardId, name, color, position, createdAt, tasks]
+      properties:
+        id:
+          type: integer
+        boardId:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        position:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    CategoryPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    ReorderInput:
+      type: object
+      required: [orderedIds]
+      properties:
+        orderedIds:
+          type: array
+          items:
+            type: integer
+
+    # ── Task schemas ───────────────────────────────────────────────────────
+
+    Task:
+      type: object
+      required: [id, categoryId, boardId, title, priority, status, position, archived, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: integer
+        boardId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        status:
+          type: string
+          enum: [todo, in_progress, in_review, done]
+        position:
+          type: integer
+        dueDate:
+          type: ["string", "null"]
+          format: date-time
+        estimatedMinutes:
+          type: ["integer", "null"]
+        archived:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+        subtaskCount:
+          type: integer
+        completedSubtaskCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TaskDetail:
+      type: object
+      required: [id, categoryId, boardId, title, priority, status, position, archived, createdAt, updatedAt, subtasks, tags]
+      properties:
+        id:
+          type: integer
+        categoryId:
+          type: integer
+        boardId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        status:
+          type: string
+          enum: [todo, in_progress, in_review, done]
+        position:
+          type: integer
+        dueDate:
+          type: ["string", "null"]
+          format: date-time
+        estimatedMinutes:
+          type: ["integer", "null"]
+        archived:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+        subtasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subtask"
+        subtaskCount:
+          type: integer
+        completedSubtaskCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        notes:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        status:
+          type: string
+          enum: [todo, in_progress, in_review, done]
+        dueDate:
+          type: string
+          format: date-time
+        estimatedMinutes:
+          type: integer
+
+    TaskPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        status:
+          type: string
+          enum: [todo, in_progress, in_review, done]
+        dueDate:
+          type: ["string", "null"]
+          format: date-time
+        estimatedMinutes:
+          type: ["integer", "null"]
+        categoryId:
+          type: integer
+
+    TaskMoveInput:
+      type: object
+      required: [categoryId]
+      properties:
+        categoryId:
+          type: integer
+        position:
+          type: integer
+
+    # ── Subtask schemas ────────────────────────────────────────────────────
+
+    Subtask:
+      type: object
+      required: [id, taskId, title, completed, position, createdAt]
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        title:
+          type: string
+        completed:
+          type: boolean
+        position:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    SubtaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+
+    SubtaskPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        completed:
+          type: boolean
+
+    # ── Tag schemas ────────────────────────────────────────────────────────
+
+    Tag:
+      type: object
+      required: [id, name, color, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    TagInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    TagPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    # ── Stats schemas ──────────────────────────────────────────────────────
+
+    DashboardStats:
+      type: object
+      required: [totalBoards, totalTasks, completedTasks, overdueTasks, tasksByPriority, recentBoards]
+      properties:
+        totalBoards:
+          type: integer
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        overdueTasks:
+          type: integer
+        tasksByPriority:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriorityStat"
+        recentBoards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Board"
+
+    PriorityStat:
+      type: object
+      required: [priority, count]
+      properties:
+        priority:
+          type: string
+        count:
+          type: integer
